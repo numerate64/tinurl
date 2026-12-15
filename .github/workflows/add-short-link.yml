@@ -1,0 +1,43 @@
+name: Add short link
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Full destination URL (https:// or http://)
+        required: true
+        type: string
+      code:
+        description: Optional short code (letters, numbers, hyphens; leave blank to generate)
+        required: false
+        type: string
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Add mapping
+        env:
+          DESTINATION_URL: ${{ inputs.url }}
+          SHORT_CODE: ${{ inputs.code }}
+        run: node scripts/add-link.mjs
+      - name: Commit mapping
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add short link" || echo "No changes to commit"
+          git push
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
